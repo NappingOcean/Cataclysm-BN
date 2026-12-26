@@ -1176,6 +1176,31 @@ This works for the player, NPCs and monsters, and is saved with them.
 - Special senses such as infrared, the minimap, the character preview and the text-only build still
   show the original creature.
 
+## Cutscenes
+
+Show full-screen images with captions. Any key or click goes to the next scene. The quit key (Esc by
+default) skips the rest.
+
+```lua
+local function play_intro()
+  local finished = gapi.play_cutscene({
+    scenes = {
+      { image = "cutscenes/lab_1.png", text = locale.gettext("The door opens slowly.") },
+      { image = "cutscenes/lab_2.png" }, -- no caption
+      { text = locale.gettext("Nobody was inside.") }, -- black screen
+    },
+  })
+  if not finished then gapi.add_msg("Skipped.") end
+end
+```
+
+- Image paths are relative to the directory of the mod whose script calls the function. A mod cannot
+  show images of another mod, and the Lua console can only show captions.
+- A missing image is a Lua error.
+- The whole image is always visible. Black bars fill the rest of the screen.
+- An animated image, such as a GIF, shows only its first frame.
+- The text-only build shows only the captions.
+
 ## Monster Evolution
 
 ### Speeding up evolution

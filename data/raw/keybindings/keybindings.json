@@ -161,6 +161,13 @@
   {
     "type": "keybinding",
     "id": "QUIT",
+    "category": "CUTSCENE",
+    "name": "Skip cutscene",
+    "bindings": [ { "input_method": "keyboard", "key": "ESC" }, { "input_method": "gamepad", "key": "JOY_3" } ]
+  },
+  {
+    "type": "keybinding",
+    "id": "QUIT",
     "category": "MELEE_STYLE_PICKER",
     "name": "Cancel menu",
     "bindings": [ { "input_method": "keyboard", "key": "ESC" } ]

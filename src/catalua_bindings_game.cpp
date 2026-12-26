@@ -17,6 +17,8 @@
 #include "event/event_bus.h"
 #include "event/kill_tracker.h"
 #include "game.h"
+#include "game/cutscene.h"
+#include "filesystem.h"
 #include "iexamine.h"
 #include "init.h"
 #include "inventory.h"
@@ -25,6 +27,7 @@
 #include "map/lightmap.h"
 #include "map/map.h"
 #include "messages.h"
+#include "mod_manager.h"
 #include "monster.h"
 #include "monster_evolution/monster_evolution.h"
 #include "npc.h"
@@ -36,6 +39,7 @@
 #include "sol/sol.hpp"
 #include "units_temperature.h"
 #include "weather/weather.h"
+#include "world.h"
 
 #include <algorithm>
 #include <charconv>
@@ -135,6 +139,64 @@ auto read_kill_ids( const sol::object &value, const std::string &key ) -> std::v
         ids.push_back( id.as<Id>() );
     }
     return ids;
+}
+
+/// Returns the active mod whose script made the current call. Skips callers outside of mods, such
+/// as the shared Lua library.
+auto find_calling_mod( lua_State *L ) -> std::optional<mod_id>
+{
+    const auto *const active_world = g->get_active_world();
+    if( active_world == nullptr ) {
+        return std::nullopt;
+    }
+    const auto &mods = active_world->info->active_mod_order;
+    auto info = lua_Debug{};
+    for( auto level = 0; lua_getstack( L, level, &info ) != 0; ++level ) {
+        lua_getinfo( L, "S", &info );
+        // Lua puts `@` before the source name of code that comes from a file.
+        const auto source = std::string( info.source );
+        if( !source.starts_with( '@' ) ) {
+            continue;
+        }
+        const auto mod = std::ranges::find_if( mods, [&]( const mod_id & id ) { return id.is_valid() && cutscene::is_inside( id->path, source.substr( 1 ) ); } );
+        if( mod != mods.end() ) {
+            return *mod;
+        }
+    }
+    return std::nullopt;
+}
+
+/// Reads the options of `gapi.play_cutscene`, or raises a Lua error that says what is wrong.
+auto read_cutscene( lua_State *L, const sol::table &opts ) -> std::vector<cutscene::scene>
+{
+    const auto entries = opts.get<sol::object>( "scenes" );
+    if( entries.get_type() != sol::type::table ) {
+        throw std::runtime_error( "play_cutscene: `scenes` must be a list of tables" );
+    }
+    const auto list = entries.as<sol::table>();
+    const auto mod = find_calling_mod( L );
+    auto scenes = std::vector<cutscene::scene> {};
+    for( auto i = 1; i <= static_cast<int>( list.size() ); ++i ) {
+        const auto entry = list.get<sol::object>( i );
+        if( entry.get_type() != sol::type::table ) {
+            throw std::runtime_error( "play_cutscene: `scenes` must be a list of tables" );
+        }
+        const auto fields = entry.as<sol::table>();
+        auto scene = cutscene::scene{ .text = read_optional_string( fields, "text" ).value_or( "" ) };
+        if( const auto image = read_optional_string( fields, "image" ) ) {
+            if( !mod ) {
+                throw std::runtime_error( "play_cutscene: only a script of a mod can show images" );
+            }
+            const auto path = cutscene::resolve_image_path( ( *mod )->path, *image );
+            if( !path || !file_exist( *path ) ) {
+                throw std::runtime_error( string_format( "play_cutscene: no image `%s` in mod `%s`",
+                                          *image, mod->str() ) );
+            }
+            scene.image = *path;
+        }
+        scenes.push_back( std::move( scene ) );
+    }
+    return scenes;
 }
 
 auto is_dense_lua_array( const sol::table &table ) -> bool
@@ -1044,6 +1106,13 @@ void cata::detail::reg_game_api( sol::state &lua )
                                          units::angle, double, double, bool )>( &sfx::play_variant_sound )
                   ) );
     luna::set_fx( lib, "play_ambient_variant_sound", &sfx::play_ambient_variant_sound );
+
+    DOC( "Shows full-screen images with captions. Any key or click goes to the next scene, and the quit key skips the rest.  " );
+    DOC( "Takes a table with keys:  " );
+    DOC( "* `scenes` (table[]): Scenes in order. Each is { image = string, text = string }, and both keys are optional. `image` is a path in the directory of the mod that calls this function; images of other mods are not available. `text` may include color tags.  " );
+    DOC( "An animated image shows only its first frame. The text-only build shows only the captions.  " );
+    DOC( "Returns false if the player skipped the rest, otherwise true." );
+    luna::set_fx( lib, "play_cutscene", []( sol::this_state lua, const sol::table & opts ) -> bool { return cutscene::play( read_cutscene( lua, opts ) ); } );
 
     luna::set_fx( lib, "add_npc_follower", []( npc & p ) { g->add_npc_follower( p.getID() ); } );
     luna::set_fx( lib, "remove_npc_follower", []( npc & p ) { g->remove_npc_follower( p.getID() ); } );
