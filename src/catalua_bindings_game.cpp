@@ -1131,10 +1131,14 @@ void cata::detail::reg_game_api( sol::state &lua )
     luna::set_fx( lib, "play_ambient_variant_sound", &sfx::play_ambient_variant_sound );
 
     DOC( "Shows full-screen images with captions. Any key or click goes to the next scene, and the quit key skips the rest.  " );
-    DOC( "Takes a table with keys:  " );
-    DOC( "* `scenes` (table[]): Scenes in order. Each is { image = string, text = string }, and both keys are optional. `image` is a path in the directory of the mod that calls this function; images of other mods are not available. `text` may include color tags.  " );
     DOC( "An animated image shows only its first frame. The text-only build shows only the captions.  " );
-    DOC( "Returns false if the player skipped the rest, otherwise true." );
+    DOC( "Returns false if the player skipped the rest, otherwise true.  " );
+    DOC( "@class CutsceneScene" );
+    DOC( "@field image? string Path of the image in the directory of the mod that calls this function. Images of other mods are not available. Black screen if left out." );
+    DOC( "@field text? string Caption at the bottom of the screen. May have color tags. No caption if left out." );
+    DOC( "@class CutsceneOptions" );
+    DOC( "@field scenes CutsceneScene[] Scenes in the order they are shown." );
+    DOC_PARAMS( "opts: CutsceneOptions" );
     luna::set_fx( lib, "play_cutscene", []( sol::this_state lua, const sol::table & opts ) -> bool { return cutscene::play( read_cutscene( lua, opts ) ); } );
 
     luna::set_fx( lib, "add_npc_follower", []( npc & p ) { g->add_npc_follower( p.getID() ); } );
