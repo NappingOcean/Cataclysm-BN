@@ -41,12 +41,12 @@
 "cutting": 0,                                // (Optional, default = 0) Cutting damage caused by using it as a melee weapon.  This value cannot be negative.
 "bashing": 0,                                // (Optional, default = 0) Bashing damage caused by using it as a melee weapon.  This value cannot be negative.
 "to_hit": 0,                                 // (Optional, default = 0) To-hit bonus if using it as a melee weapon (whatever for?)
-"attacks": [                                 // (Optional) New attack statblock, WIP feature
-  { "id": "BASH",                            // ID of the attack.  Attack with ID "DEFAULT" will be replaced by calculated data (this can be used to remove custom attacks on "copy-from" item)
+"attacks": [                                 // (Optional) Attacks of this weapon.  WIP feature.  See "Inheriting attacks" below for "copy-from" items
+  { "id": "BASH",                            // ID of the attack.  An attack with ID "DEFAULT" is always replaced by data calculated from "bashing", "cutting" and "to_hit".  Items without "attacks" have only this attack
     "to_hit": 1,                             // To-hit bonus of this attack
-    "damage": { "values": [ { "damage_type": "bash", "amount": 50 } ] } // Damage of this attack, using `damage_instance` syntax (see below)
-    "min_range": 0, // The minimum range this attack can trigger; With only 1 it will always, ignores character enchantments
-    "max_range": 1000 // The maximum range this attack can trigger; With only 1 it will always, both ignore character enchantments
+    "damage": { "values": [ { "damage_type": "bash", "amount": 50 } ] }, // Damage of this attack, using `damage_instance` syntax (see below)
+    "min_range": 0, // (Optional, default = 0) Minimum distance to the target for this attack.  Reach from character enchantments is subtracted from the distance first.  Only used against monsters, and only if the weapon has more than one attack
+    "max_range": 1000 // (Optional, default = no limit) Maximum distance to the target for this attack.  Same rules as "min_range"
   },
   { "id": "THRUST", "damage": { "values": [ { "damage_type": "stab", "amount": 45 } ] } }
 ],
@@ -107,6 +107,33 @@ to the same visible field to avoid JSON bloat and unnecessary field type prolife
 example, `tea`, `coca_tea`, and `sweet_tea` can all spill as `fd_tea`, producing the same visible
 `puddle of tea` field. A separate field type is only needed when the puddle has different effects
 or appearance. See [Field Types](../map/field_type.md) for field properties.
+
+#### Inheriting attacks
+
+An item with `"copy-from"` inherits the attacks of its parent. Unlike most lists, `"attacks"` does
+not replace the inherited list. Each entry is merged by its `"id"`:
+
+- A new ID adds an attack.
+- An inherited ID changes only the fields that you write. An entry can also contain `"relative"` and
+  `"proportional"`, but only for `"damage"`.
+- An inherited `"DEFAULT"` attack is removed when the item defines `"attacks"`.
+
+There is no `"extend"` support for attacks, because `"attacks"` already adds to the inherited list.
+
+To remove inherited attacks, list their IDs in `"delete"`. IDs that the parent does not have are
+ignored. If no attacks remain, the item gets the automatic `"DEFAULT"` attack.
+
+```json
+"copy-from": "my_polearm",
+"attacks": [
+  { "id": "THRUST", "to_hit": 2 },
+  { "id": "CUT", "relative": { "damage": { "values": [ { "damage_type": "cut", "amount": 5 } ] } } }
+],
+"delete": { "attacks": [ "BASH" ] }
+```
+
+`"delete"` is applied before `"attacks"`. To define an inherited attack again from the start, put its
+ID in both.
 
 #### damage_instance
 

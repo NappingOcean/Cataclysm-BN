@@ -2883,6 +2883,16 @@ void Item_factory::load_basic_info( const JsonObject &jo, itype &def, const std:
         def.thrown_damage.add_damage( DT_BASH, def.melee[DT_BASH] + def.weight / 1.0_kilogram );
     }
 
+    // Inherited attacks are deleted first, so that "attacks" can define a deleted ID from scratch
+    // If no attacks remain, finalization adds the DEFAULT attack
+    if( jo.has_object( "delete" ) ) {
+        JsonObject jo_delete = jo.get_object( "delete" );
+        jo_delete.allow_omitted_members();
+        for( const auto &id : jo_delete.get_tags( "attacks" ) ) {
+            def.attacks.erase( id );
+        }
+    }
+
     if( jo.has_member( "attacks" ) ) {
         // DEFAULT is what is defined automatically from `bash` and such
         // It needs to go

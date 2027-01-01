@@ -52,6 +52,28 @@
     "qualities": [["HAMMER", 2], ["COOK", 1]],
   },
   {
+    "id": "test_lucern_hammer_no_bash",
+    "copy-from": "test_lucern_hammer",
+    "type": "GENERIC",
+    "name": { "str": "stab only lucerne hammer" },
+    "delete": { "attacks": ["BASH", "TEST_UNKNOWN_ATTACK"] },
+  },
+  {
+    "id": "test_lucern_hammer_no_attacks",
+    "copy-from": "test_lucern_hammer",
+    "type": "GENERIC",
+    "name": { "str": "automatic attack lucerne hammer" },
+    "delete": { "attacks": ["BASH", "THRUST"] },
+  },
+  {
+    "id": "test_lucern_hammer_new_bash",
+    "copy-from": "test_lucern_hammer",
+    "type": "GENERIC",
+    "name": { "str": "redefined bash lucerne hammer" },
+    "attacks": [{ "id": "BASH", "damage": { "values": [{ "damage_type": "bash", "amount": 10 }] } }],
+    "delete": { "attacks": ["BASH"] },
+  },
+  {
     "id": "test_pneumatic_shotgun",
     "copy-from": "test_shotgun",
     "type": "GUN",
